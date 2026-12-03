@@ -1,7 +1,7 @@
 {
   "app": "PersonalHub",
   "version": "3.4",
-  "updatedAt": "2026-12-03T22:59:35.144Z",
+  "updatedAt": "2026-12-03T23:00:25.678Z",
   "routines": [
     {
       "id": "rt_1793322013617",
@@ -289,6 +289,18 @@
       "mo": 0,
       "note": "",
       "buyRate": 858,
+      "transactions": []
+    },
+    {
+      "b": "Npay 머니 우리통장",
+      "ic": "iwr",
+      "lb": "Np",
+      "p": "입출금통장",
+      "t": "krw",
+      "base": 2003099,
+      "mo": 0,
+      "note": "",
+      "buyRate": null,
       "transactions": []
     }
   ],
@@ -897,6 +909,6 @@
     "u": 1321,
     "j": 8.2149,
     "isManual": false,
-    "updatedAt": "2026-12-03T22:59:35.144Z"
+    "updatedAt": "2026-12-03T23:00:25.678Z"
   }
 }
