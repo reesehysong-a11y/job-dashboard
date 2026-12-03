@@ -1,7 +1,7 @@
 {
   "app": "PersonalHub",
   "version": "3.4",
-  "updatedAt": "2026-12-03T22:55:30.476Z",
+  "updatedAt": "2026-12-03T22:59:11.286Z",
   "routines": [
     {
       "id": "rt_1793322013617",
@@ -284,18 +284,6 @@
       "mo": 0,
       "note": "",
       "buyRate": 858,
-      "transactions": []
-    },
-    {
-      "b": "국민은행",
-      "ic": "ikb",
-      "lb": "국민",
-      "p": "외화예금",
-      "t": "usd",
-      "base": 4000,
-      "mo": 0,
-      "note": "",
-      "buyRate": 1344.05,
       "transactions": []
     }
   ],
@@ -904,6 +892,6 @@
     "u": 1321,
     "j": 8.2149,
     "isManual": false,
-    "updatedAt": "2026-12-03T22:55:30.476Z"
+    "updatedAt": "2026-12-03T22:59:11.286Z"
   }
 }
