@@ -1,7 +1,7 @@
 {
   "app": "PersonalHub",
   "version": "3.4",
-  "updatedAt": "2026-12-03T23:00:25.678Z",
+  "updatedAt": "2026-12-03T23:15:00.000Z",
   "routines": [
     {
       "id": "rt_1793322013617",
@@ -188,7 +188,22 @@
         {
           "date": "2026-12-04",
           "desc": "잔액 맞춤",
-          "amount": 3335957
+          "amount": 19671
+        },
+        {
+          "date": "2026-11-23",
+          "desc": "잔액 맞춤",
+          "amount": 4442361
+        },
+        {
+          "date": "2026-10-30",
+          "desc": "잔액 맞춤",
+          "amount": -1741373
+        },
+        {
+          "date": "2026-10-30",
+          "desc": "잔액 맞춤",
+          "amount": 615298
         },
         {
           "date": "2026-10-13",
@@ -227,6 +242,11 @@
       "mo": 0,
       "note": "",
       "transactions": [
+        {
+          "date": "2026-10-30",
+          "desc": "잔액 맞춤",
+          "amount": 2050000
+        },
         {
           "date": "2026-10-07",
           "desc": "잔액 맞춤",
@@ -297,10 +317,33 @@
       "lb": "Np",
       "p": "입출금통장",
       "t": "krw",
-      "base": 2003099,
+      "base": 2854999,
       "mo": 0,
       "note": "",
       "buyRate": null,
+      "createdAt": "2026-11-23",
+      "transactions": [
+        {
+          "date": "2026-12-04",
+          "desc": "잔액 맞춤",
+          "amount": -851900
+        }
+      ]
+    }
+  ],
+  "archivedAssets": [
+    {
+      "b": "국민은행",
+      "ic": "ikb",
+      "lb": "KB",
+      "p": "외화예금",
+      "t": "usd",
+      "base": 4000,
+      "mo": 0,
+      "note": "",
+      "buyRate": 1344.05,
+      "createdAt": "2026-10-13",
+      "closedAt": "2026-11-23",
       "transactions": []
     }
   ],

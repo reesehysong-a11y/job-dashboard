@@ -446,6 +446,12 @@
 
     .hi { padding: 13px 16px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); transition: background .15s; }
 
+    .hi.hi-clickable { cursor: pointer; }
+
+    .hi.hi-clickable:hover { background: rgba(99,102,241,.08); }
+
+    .hi.hi-selected { background: rgba(99,102,241,.16); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
     .hi.hi-cur { background: rgba(99,102,241,.12); border-color: rgba(99,102,241,.3); }
 
     .hi.hi-future { opacity: .9; }
@@ -2565,6 +2571,8 @@
         <div style="padding:20px;color:var(--muted)">로딩 중...</div>
 
       </div>
+
+      <div id="hgDetail" style="display:none;border-top:1px solid var(--border);background:#151a2b;padding:14px 18px;"></div>
 
     </div>
 
@@ -5325,9 +5333,9 @@
 
       { b: "국민은행", ic: "ikb", lb: "KB", p: "외화정기예금 ②", t: "usd", base: 4043.33, mo: 0, note: "", buyRate: 1384.6, transactions: [] },
 
-      { b: "우리은행", ic: "iwr", lb: "우리", p: "자유통장", t: "krw", base: 1055500, mo: 0, note: "", transactions: [{ date: "2026-10-13", desc: "잔액 맞춤", amount: 30000 }, { date: "2026-10-13", desc: "잔액 맞춤", amount: 984212 }, { date: "2026-10-07", desc: "잔액 맞춤(예금입금 등)", amount: -4288022 }, { date: "2026-09-26", desc: "이것저것", amount: 741163 }, { date: "2026-09-11", desc: "급여 등", amount: 4655760 }] },
+      { b: "우리은행", ic: "iwr", lb: "우리", p: "자유통장", t: "krw", base: 1055500, mo: 0, note: "", transactions: [{ date: "2026-12-04", desc: "잔액 맞춤", amount: 19671 }, { date: "2026-11-23", desc: "잔액 맞춤", amount: 4442361 }, { date: "2026-10-30", desc: "잔액 맞춤", amount: -1741373 }, { date: "2026-10-30", desc: "잔액 맞춤", amount: 615298 }, { date: "2026-10-13", desc: "잔액 맞춤", amount: 30000 }, { date: "2026-10-13", desc: "잔액 맞춤", amount: 984212 }, { date: "2026-10-07", desc: "잔액 맞춤(예금입금 등)", amount: -4288022 }, { date: "2026-09-26", desc: "이것저것", amount: 741163 }, { date: "2026-09-11", desc: "급여 등", amount: 4655760 }] },
 
-      { b: "우리은행", ic: "iwr", lb: "우리", p: "예적금", t: "krw", base: 44077767, mo: 0, note: "", transactions: [{ date: "2026-10-07", desc: "잔액 맞춤", amount: 5392233 }] },
+      { b: "우리은행", ic: "iwr", lb: "우리", p: "예적금", t: "krw", base: 44077767, mo: 0, note: "", transactions: [{ date: "2026-10-30", desc: "잔액 맞춤", amount: 2050000 }, { date: "2026-10-07", desc: "잔액 맞춤", amount: 5392233 }] },
 
       { b: "우리은행", ic: "iwr", lb: "우리", p: "외화보통예금", t: "usd", base: 1964.5, mo: 0, note: "", buyRate: 1455.6, transactions: [] },
 
@@ -5339,11 +5347,15 @@
 
       { b: "토스뱅크", ic: "itoss", lb: "토스", p: "외화통장 (엔화)", t: "jpy", base: 346696, mo: 0, note: "", buyRate: 858, transactions: [] },
 
-      { b: "국민은행", ic: "ikb", lb: "국민", p: "외화예금", t: "usd", base: 4000, mo: 0, note: "", buyRate: 1344.05, transactions: [] }
+      { b: "Npay 머니 우리통장", ic: "iwr", lb: "Np", p: "입출금통장", t: "krw", base: 2854999, mo: 0, note: "", buyRate: null, createdAt: "2026-11-23", transactions: [{ date: "2026-12-04", desc: "잔액 맞춤", amount: -851900 }] }
 
     ];
 
+    const DEFAULT_ARCHIVED_ASSETS = [
+      { b: "국민은행", ic: "ikb", lb: "KB", p: "외화예금", t: "usd", base: 4000, mo: 0, note: "", buyRate: 1344.05, createdAt: "2026-10-13", closedAt: "2026-11-23", transactions: [] }
+    ];
 
+    const ARCHIVED_ASSETS_KEY = "archived_assets_v1";
 
     const PLAN_SETTINGS_KEY = "asset_plan_settings_v1";
 
@@ -5361,16 +5373,14 @@
 
         const arr = JSON.parse(s);
 
+        if (!Array.isArray(arr) || arr.length === 0) return JSON.parse(JSON.stringify(DA));
+
         const isDummy = arr.some(a => a.p === "KB내맘대로적금" || a.base === 14524.3 || a.p === "청년주택드림청약통장");
 
         const hasReal = arr.some(a => a.p && a.p.includes("하나청년도약계좌"));
 
-        const has10th = arr.length >= 10 && arr.some(a => a.b === "국민은행" && a.p === "외화예금" && a.t === "usd");
-
-        const hasRecentTxn = arr.some(a => a.transactions && a.transactions.some(t => t.date === "2026-10-13"));
-
-        // 폰 등 다른 기기에 구버전(9개 자산, 10번째 외화예금 누락, 거래내역 누락) 데이터가 남아있는 경우 즉시 최신 DA로 마이그레이션
-        if (isDummy || !hasReal || !has10th || !hasRecentTxn) {
+        // 초기 더미 샘플 데이터인 경우에만 기본 실자산으로 마이그레이션 (사용자 자산 삭제/수정 보존)
+        if (isDummy || !hasReal) {
 
           localStorage.setItem("assets_v2", JSON.stringify(DA));
 
@@ -5390,6 +5400,23 @@
 
     }
 
+    function loadArchivedAssets() {
+      try {
+        const s = localStorage.getItem(ARCHIVED_ASSETS_KEY);
+        if (!s) return JSON.parse(JSON.stringify(DEFAULT_ARCHIVED_ASSETS));
+        const arr = JSON.parse(s);
+        return Array.isArray(arr) ? arr : JSON.parse(JSON.stringify(DEFAULT_ARCHIVED_ASSETS));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_ARCHIVED_ASSETS));
+      }
+    }
+
+    function saveArchivedAssets() {
+      try {
+        localStorage.setItem(ARCHIVED_ASSETS_KEY, JSON.stringify(archivedAssets));
+      } catch (e) {}
+    }
+
 
 
     var _isPullingFromCloud = false;
@@ -5397,6 +5424,7 @@
 
     function saveAssets(immediate) {
       localStorage.setItem("assets_v2", JSON.stringify(AS));
+      saveArchivedAssets();
       if (typeof _isPullingFromCloud !== 'undefined' && _isPullingFromCloud) return;
       _lastUserEditTime = Date.now();
       if (immediate && typeof silentPushToCloud === 'function') {
@@ -5411,6 +5439,7 @@
 
 
     let AS = loadAssets();
+    let archivedAssets = loadArchivedAssets();
 
     // === Monthly Settlement Logic ===
     let monthlySettlements = loadSettlements();
@@ -6231,7 +6260,7 @@
 
           ck = cur; tP += cur;
 
-          bc = '<span class="ak">' + f(a.base) + '원</span>';
+          bc = '<span class="ak">' + f(a.base) + '원</span>' + (a.createdAt ? '<div class="text-[10px] text-slate-500 mt-0.5">' + a.createdAt + ' 등록</div>' : '');
 
           cc = '<span class="ak">' + f(cur) + '원</span>';
 
@@ -7507,6 +7536,99 @@ function updatePlan(fromUser = false){
 
 
 
+    function parseDateOnly(str){
+      if(!str || typeof str !== "string") return null;
+      const m = str.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if(!m) return null;
+      return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 0, 0, 0);
+    }
+
+    function isAssetActiveAtCutoff(a, cutoff){
+      if(a.createdAt){
+        const cd = parseDateOnly(a.createdAt);
+        if(cd && cd > cutoff) return false;
+      }
+      if(a.closedAt){
+        const xd = parseDateOnly(a.closedAt);
+        if(xd && xd <= cutoff) return false;
+      }
+      return true;
+    }
+
+    function getAssetSavCountAtMonth(a, i, by, bm){
+      if(a.t !== "sav") return 0;
+      if(!a.createdAt) return i;
+      const cd = parseDateOnly(a.createdAt);
+      if(!cd) return i;
+      const createdOffset = (cd.getFullYear() - by) * 12 + (cd.getMonth() - bm);
+      return Math.max(0, i - createdOffset);
+    }
+
+    function getAssetKrwValueAtMonth(a, i, cutoff, ru, rj, by, bm){
+      if(!isAssetActiveAtCutoff(a, cutoff)) return 0;
+      const txnSum = getTxnSumUntil(a, cutoff);
+      if(a.t === "usd") return (a.base + txnSum) * ru;
+      if(a.t === "jpy") return (a.base + txnSum) * rj;
+      if(a.t === "sav") return (a.base + txnSum) + (a.mo || 0) * getAssetSavCountAtMonth(a, i, by, bm);
+      return (a.base + txnSum);
+    }
+
+    let _historyMonthDetails = {};
+    let _selectedHistoryMonth = null;
+
+    function toggleHistoryMonthDetail(idx){
+      const panel = document.getElementById("hgDetail");
+      if(!panel) return;
+      if(_selectedHistoryMonth === idx){
+        _selectedHistoryMonth = null;
+        panel.style.display = "none";
+        document.querySelectorAll('#hg .hi-selected').forEach(el => el.classList.remove('hi-selected'));
+        return;
+      }
+      const info = _historyMonthDetails[idx];
+      if(!info){
+        panel.style.display = "none";
+        return;
+      }
+      _selectedHistoryMonth = idx;
+      document.querySelectorAll('#hg .hi-selected').forEach(el => el.classList.remove('hi-selected'));
+      const card = document.querySelector(`#hg .hi[data-month-idx="${idx}"]`);
+      if(card) card.classList.add('hi-selected');
+
+      const itemsHtml = info.items.length
+        ? info.items.map(it => {
+            const pos = it.amount >= 0;
+            const amtColor = pos ? '#34d399' : '#f87171';
+            const sign = pos ? '+' : '';
+            const manVal = Math.round(it.amount / 10000);
+            const manStr = Math.abs(manVal) >= 1 ? ` (${sign}${f(manVal)}만원)` : '';
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(148,163,184,0.1);font-size:.78rem;gap:12px;">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <span style="color:var(--muted);font-size:.72rem;white-space:nowrap;">${it.date || info.lbl}</span>
+                <span style="color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${it.label}</span>
+              </div>
+              <span style="font-weight:700;color:${amtColor};white-space:nowrap;">${sign}${f(Math.round(it.amount))}원<span style="font-weight:500;opacity:.85;font-size:.72rem;">${manStr}</span></span>
+            </div>`;
+          }).join('')
+        : '<div style="font-size:.78rem;color:var(--muted);padding:6px 0;">해당 월에 기록된 자산 변동 내역이 없습니다.</div>';
+
+      const totPos = info.exactDt >= 0;
+      const totSign = totPos ? '+' : '';
+      const totColor = totPos ? '#34d399' : '#f87171';
+
+      panel.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-size:.84rem;font-weight:700;color:#f8fafc;">
+            ${info.lbl} 자산 증감 상세 내역
+            <span style="margin-left:8px;font-size:.78rem;color:${totColor};">${totSign}${f(Math.round(info.exactDt))}원 (${totSign}${f(info.dtMan)}만원)</span>
+          </div>
+          <button type="button" onclick="toggleHistoryMonthDetail(${idx})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem;padding:2px 6px;">✕</button>
+        </div>
+        <div>${itemsHtml}</div>
+      `;
+      panel.style.display = "block";
+    }
+
     function renderHistory(ru, rj){
 
       const mt = AS.filter(a => a.t === "sav").reduce((s, a) => s + a.mo, 0);
@@ -7515,9 +7637,13 @@ function updatePlan(fromUser = false){
 
       const el = elapsed();
 
-      document.getElementById("hSub").textContent = "월 자동 적립 합계: " + f(mt) + "원 (적금 매월 4일 오전 07:40 가산) · 매일 실시간 자산 자동 반영";
+      const allAssets = [...AS, ...(Array.isArray(archivedAssets) ? archivedAssets : [])];
 
-      let html = "", prevDisplayTot = null, prevMan = null;
+      _historyMonthDetails = {};
+
+      document.getElementById("hSub").textContent = "월 자동 적립 합계: " + f(mt) + "원 (적금 매월 4일 오전 07:40 가산) · 각 월 클릭 시 상세 증감 내역 확인";
+
+      let html = "", prevDisplayTot = null, prevMan = null, prevCutoff = null;
 
 
 
@@ -7544,18 +7670,18 @@ function updatePlan(fromUser = false){
 
 
         let tot = 0;
+        let monthSavKrw = 0;
 
-        AS.forEach(a => {
+        allAssets.forEach(a => {
 
-          const txnSum = getTxnSumUntil(a, txnCutoff);
+          const val = getAssetKrwValueAtMonth(a, i, txnCutoff, ru, rj, by, bm);
+          tot += val;
 
-          if(a.t === "usd") tot += (a.base + txnSum) * ru;
-
-          else if(a.t === "jpy") tot += (a.base + txnSum) * rj;
-
-          else if(a.t === "sav") tot += (a.base + txnSum) + a.mo * i;
-
-          else tot += (a.base + txnSum);
+          if(i > 0 && a.t === "sav" && a.mo > 0 && isAssetActiveAtCutoff(a, txnCutoff)){
+            const curCnt = getAssetSavCountAtMonth(a, i, by, bm);
+            const prevCnt = getAssetSavCountAtMonth(a, i - 1, by, bm);
+            if(curCnt > prevCnt) monthSavKrw += a.mo * (curCnt - prevCnt);
+          }
 
         });
 
@@ -7579,11 +7705,11 @@ function updatePlan(fromUser = false){
 
         const SALARY_SURPLUS = 1000000;
 
-        const savMan = Math.round(mt / 10000);
+        const savMan = Math.round((isFuture ? mt : monthSavKrw) / 10000);
 
         const surplusMan = Math.round(SALARY_SURPLUS / 10000);
 
-        const futureMonthlyMan = savMan + surplusMan;
+        const futureMonthlyMan = Math.round(mt / 10000) + surplusMan;
 
 
 
@@ -7617,7 +7743,7 @@ function updatePlan(fromUser = false){
 
             + '<span style="display:block;font-size:.72em;color:var(--muted);margin-top:2px;line-height:1.6;">'
 
-            + "+" + f(savMan) + "만원(적금) +" + f(surplusMan) + "만원(절약분)"
+            + "+" + f(Math.round(mt / 10000)) + "만원(적금) +" + f(surplusMan) + "만원(절약분)"
 
             + '</span>';
 
@@ -7625,7 +7751,7 @@ function updatePlan(fromUser = false){
 
         } else {
 
-          // 과거 및 현재 진행 달:
+          // 과거 및 현재 진행 달 (실제 자산 변동 및 적금 납입 정확 반영)
 
           displayTot = tot;
 
@@ -7635,37 +7761,68 @@ function updatePlan(fromUser = false){
 
           const exactDt = prevDisplayTot !== null ? (displayTot - prevDisplayTot) : 0;
 
-          dc = dtMan >= 0 ? "up" : "dn";
+          dc = exactDt >= 0 ? "up" : "dn";
 
+          const otherMan = dtMan - savMan;
+          const mainDeltaStr = Math.abs(dtMan) >= 1
+            ? (dtMan >= 0 ? "+" : "") + f(dtMan) + "만원"
+            : (exactDt >= 0 ? "+" : "") + f(Math.round(exactDt)) + "원";
 
-
-          if(isCurrent){
-
-            // 현재 달(10월): 이전달 전체금액 + 증감 = 현재달 전체금액이 정확히 일치
-
-            const sign = dtMan >= 0 ? "+" : "";
-
-            const otherMan = dtMan - savMan;
-
-            const otherSign = otherMan >= 0 ? "+" : "";
-
-            ds = sign + f(dtMan) + "만원"
-
-              + '<span style="display:block;font-size:.72em;color:var(--muted);margin-top:2px;line-height:1.6;">'
-
-              + "+" + f(savMan) + "만원(적금) " + otherSign + f(otherMan) + "만원(변동)"
-
-              + '</span>';
-
-          } else if(Math.abs(dtMan) >= 1){
-
-            ds = (dtMan >= 0 ? "+" : "") + f(dtMan) + "만원";
-
+          let otherPart = "";
+          if (otherMan > 0) {
+            otherPart = '<span style="color:#34d399">+' + f(otherMan) + '만원(변동)</span>';
+          } else if (otherMan < 0) {
+            otherPart = '<span style="color:#f87171">' + f(otherMan) + '만원(변동)</span>';
           } else {
-
-            ds = (exactDt >= 0 ? "+" : "") + f(Math.round(exactDt)) + "원";
-
+            otherPart = '<span>변동 0원</span>';
           }
+
+          ds = mainDeltaStr
+            + '<span style="display:block;font-size:.72em;color:var(--muted);margin-top:2px;line-height:1.6;">'
+            + "+" + f(savMan) + "만원(적금) " + otherPart
+            + '</span>';
+
+          // 월별 상세 증감 항목 수집
+          const monthItems = [];
+          const depDateStr = lblDate.getFullYear() + "-" + String(lblDate.getMonth() + 1).padStart(2, "0") + "-" + String(SAVINGS_DAY).padStart(2, "0");
+
+          allAssets.forEach(a => {
+            const wasActive = isAssetActiveAtCutoff(a, prevCutoff);
+            const isActive = isAssetActiveAtCutoff(a, txnCutoff);
+            const valPrev = getAssetKrwValueAtMonth(a, i - 1, prevCutoff, ru, rj, by, bm);
+            const valCur = getAssetKrwValueAtMonth(a, i, txnCutoff, ru, rj, by, bm);
+
+            if (!wasActive && isActive) {
+              if (Math.abs(valCur) >= 1) {
+                monthItems.push({ date: a.createdAt || depDateStr, label: a.b + " " + a.p + " (신규 등록)", amount: valCur });
+              }
+            } else if (wasActive && !isActive) {
+              if (Math.abs(valPrev) >= 1) {
+                monthItems.push({ date: a.closedAt || depDateStr, label: a.b + " " + a.p + " (해지/삭제)", amount: -valPrev });
+              }
+            } else if (wasActive && isActive) {
+              if (a.t === "sav" && a.mo > 0) {
+                const curCnt = getAssetSavCountAtMonth(a, i, by, bm);
+                const prevCnt = getAssetSavCountAtMonth(a, i - 1, by, bm);
+                if (curCnt > prevCnt) {
+                  monthItems.push({ date: depDateStr, label: a.b + " " + a.p + " (적금 자동납입)", amount: a.mo * (curCnt - prevCnt) });
+                }
+              }
+              (a.transactions || []).forEach(t => {
+                const td = t.date ? new Date(t.date + "T23:59:59") : null;
+                if (td && !isNaN(td.getTime()) && td > prevCutoff && td <= txnCutoff) {
+                  const rawAmt = parseFloat(t.amount) || 0;
+                  const krwAmt = a.t === "usd" ? rawAmt * ru : (a.t === "jpy" ? rawAmt * rj : rawAmt);
+                  if (Math.abs(krwAmt) >= 1) {
+                    monthItems.push({ date: t.date, label: a.b + " " + a.p + " · " + (t.desc || "거래"), amount: krwAmt });
+                  }
+                }
+              });
+            }
+          });
+
+          monthItems.sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+          _historyMonthDetails[i] = { lbl, exactDt, dtMan, savMan, otherMan, items: monthItems };
 
         }
 
@@ -7677,9 +7834,11 @@ function updatePlan(fromUser = false){
 
           : (isFuture ? '<span class="fut-badge">예상</span>' : '');
 
+        const clickable = !isBase && !isFuture;
+        const isSel = clickable && _selectedHistoryMonth === i;
 
-
-        html += '<div class="hi' + (isCurrent ? ' hi-cur' : '') + (isFuture ? ' hi-future' : '') + '">'
+        html += '<div class="hi' + (isCurrent ? ' hi-cur' : '') + (isFuture ? ' hi-future' : '') + (clickable ? ' hi-clickable' : '') + (isSel ? ' hi-selected' : '') + '"'
+          + (clickable ? ' data-month-idx="' + i + '" onclick="toggleHistoryMonthDetail(' + i + ')" title="클릭하여 ' + lbl + ' 상세 자산 증감 내역 보기"' : '') + '>'
 
           + '<div class="hmo"><span>' + lbl + '</span>' + badgeHtml + '</div>'
 
@@ -7695,9 +7854,18 @@ function updatePlan(fromUser = false){
 
         prevMan = curMan;
 
+        prevCutoff = txnCutoff;
+
       }
 
       document.getElementById("hg").innerHTML = html || '<div style="padding:20px;color:var(--muted)">이력 없음</div>';
+
+      // 열려 있는 상세 패널이 있다면 최신 환율/수정 내역으로 즉시 갱신
+      if (_selectedHistoryMonth !== null && _historyMonthDetails[_selectedHistoryMonth]) {
+        const reopenIdx = _selectedHistoryMonth;
+        _selectedHistoryMonth = null;
+        toggleHistoryMonthDetail(reopenIdx);
+      }
 
     }
 
@@ -7845,6 +8013,8 @@ function updatePlan(fromUser = false){
 
         buyRate: (!isNaN(buyRateVal) && buyRateVal > 0) ? buyRateVal : null,
 
+        createdAt: kstDateStr(),
+
         transactions: []
 
       });
@@ -7880,6 +8050,15 @@ function updatePlan(fromUser = false){
       if(!confirm('"' + AS[i].p + '" 항목을 삭제할까요?')) return;
 
       if(_dIdx === i) closeDetail();
+
+      const removed = AS[i];
+      const todayStr = kstDateStr();
+      if (removed && (!removed.createdAt || removed.createdAt.slice(0, 7) < todayStr.slice(0, 7))) {
+        const archivedCopy = JSON.parse(JSON.stringify(removed));
+        archivedCopy.closedAt = todayStr;
+        archivedAssets.push(archivedCopy);
+        saveArchivedAssets();
+      }
 
       AS.splice(i, 1);
 
@@ -8055,7 +8234,7 @@ function updatePlan(fromUser = false){
 
           jobData = parsed;
 
-          saveJobData();
+          localStorage.setItem(JOB_STORAGE_KEY, JSON.stringify(jobData));
 
         } catch (e) {
 
@@ -8067,7 +8246,7 @@ function updatePlan(fromUser = false){
 
         jobData = (typeof INITIAL_JOB_DATA !== 'undefined') ? INITIAL_JOB_DATA : [];
 
-        saveJobData();
+        localStorage.setItem(JOB_STORAGE_KEY, JSON.stringify(jobData));
 
       }
 
@@ -8077,17 +8256,19 @@ function updatePlan(fromUser = false){
 
     function saveJobData(immediate = false) {
 
-      if (typeof _lastUserEditTime !== 'undefined') {
-        _lastUserEditTime = Date.now();
-      }
-
       localStorage.setItem(JOB_STORAGE_KEY, JSON.stringify(jobData));
 
-      if (immediate && typeof silentPushToCloud === 'function') {
-        clearTimeout(_autoPushTimer);
-        silentPushToCloud();
-      } else {
-        scheduleAutoPush();
+      const isPulling = (typeof _isPullingFromCloud !== 'undefined' && _isPullingFromCloud);
+      if (!isPulling) {
+        if (typeof _lastUserEditTime !== 'undefined') {
+          _lastUserEditTime = Date.now();
+        }
+        if (immediate && typeof silentPushToCloud === 'function') {
+          clearTimeout(_autoPushTimer);
+          silentPushToCloud();
+        } else {
+          scheduleAutoPush();
+        }
       }
 
       renderJobStats();
@@ -10495,7 +10676,7 @@ ${content}
 
               routineData = [...userItems, ...parsed];
 
-              saveRoutineData();
+              localStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(routineData));
 
               return;
 
@@ -10517,7 +10698,7 @@ ${content}
 
       routineData = JSON.parse(JSON.stringify(INITIAL_ROUTINES));
 
-      saveRoutineData();
+      localStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(routineData));
 
     }
 
@@ -11521,7 +11702,7 @@ ${content}
 
           updatedAt: new Date().toISOString(),
 
-          routines: routineData, assets: AS, jobs: jobData,
+          routines: routineData, assets: AS, archivedAssets: archivedAssets, jobs: jobData,
 
           deletedJobIds: (typeof getDeletedJobIds === 'function' ? [...getDeletedJobIds()] : []),
 
@@ -11722,8 +11903,13 @@ ${content}
         if (data && data.assets && Array.isArray(data.assets)) {
 
           const userRecentlyEdited = (typeof _lastUserEditTime !== 'undefined' && _lastUserEditTime > 0 && (Date.now() - _lastUserEditTime < 10000));
-          if (!userRecentlyEdited || AS.length < 10) {
+          if (!userRecentlyEdited) {
             AS = data.assets;
+
+            if (Array.isArray(data.archivedAssets)) {
+              archivedAssets = data.archivedAssets;
+              saveArchivedAssets();
+            }
 
             _skipAutoPush = true;
             localStorage.setItem("assets_v2", JSON.stringify(AS));
@@ -11917,6 +12103,8 @@ ${content}
 
           assets: AS,
 
+          archivedAssets: archivedAssets,
+
           jobs: jobData,
 
           schedules: (typeof scheduleEvents !== 'undefined' ? scheduleEvents : []),
@@ -12048,6 +12236,8 @@ ${content}
 
         assets: AS,
 
+        archivedAssets: archivedAssets,
+
         plan: JSON.parse(localStorage.getItem(PLAN_SETTINGS_KEY) || "{}"),
 
         jobs: jobData,
@@ -12091,6 +12281,11 @@ ${content}
           }
 
           if (parsed.assets && Array.isArray(parsed.assets)) {
+
+            if (Array.isArray(parsed.archivedAssets)) {
+              archivedAssets = parsed.archivedAssets;
+              saveArchivedAssets();
+            }
 
             AS = parsed.assets; saveAssets();
 
@@ -12152,6 +12347,7 @@ ${content}
 
       if (!confirm("모든 데이터를 초기 기본값(자산, 채용 공고, 데일리 루틴)으로 복원할까요?")) return;
 
+      archivedAssets = JSON.parse(JSON.stringify(DEFAULT_ARCHIVED_ASSETS));
       AS = JSON.parse(JSON.stringify(DA)); saveAssets();
 
       jobData = (typeof INITIAL_JOB_DATA !== 'undefined') ? JSON.parse(JSON.stringify(INITIAL_JOB_DATA)) : [];
@@ -13775,4 +13971,4 @@ ${content}
 </html>
 
 
-<!-- CACHE BUSTER 20261015.114500 -->
+<!-- CACHE BUSTER 20261204.081500 -->
